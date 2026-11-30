@@ -1,0 +1,71 @@
+{
+  "schema_version": "harbor_town_v001",
+  "rules_version": "0.1.0",
+  "policy_version": "rules-v1",
+  "districts": [
+    {"id": "port", "name": "Port District"},
+    {"id": "residential", "name": "Residential District"},
+    {"id": "market", "name": "Market District"}
+  ],
+  "locations": [
+    {"id": "port_gate", "name": "Port Gate", "district": "port", "x": 8, "y": 52},
+    {"id": "warehouse_row", "name": "Warehouse Row", "district": "port", "x": 18, "y": 72},
+    {"id": "dock", "name": "Old Dock", "district": "port", "x": 4, "y": 86},
+    {"id": "north_homes", "name": "North Homes", "district": "residential", "x": 38, "y": 18},
+    {"id": "town_park", "name": "Town Park", "district": "residential", "x": 43, "y": 31},
+    {"id": "south_homes", "name": "South Homes", "district": "residential", "x": 43, "y": 62},
+    {"id": "market_square", "name": "Market Square", "district": "market", "x": 64, "y": 45},
+    {"id": "high_street", "name": "High Street", "district": "market", "x": 78, "y": 39},
+    {"id": "cafe_lane", "name": "Cafe Lane", "district": "market", "x": 69, "y": 26},
+    {"id": "south_market", "name": "South Market", "district": "market", "x": 60, "y": 63}
+  ],
+  "roads": [
+    {"id": "artery_port_market", "source": "port_gate", "target": "market_square", "hours": 2},
+    {"id": "road_port_homes", "source": "port_gate", "target": "north_homes", "hours": 2},
+    {"id": "road_homes_market", "source": "north_homes", "target": "market_square", "hours": 2},
+    {"id": "road_homes_park", "source": "north_homes", "target": "town_park", "hours": 1},
+    {"id": "road_park_market", "source": "town_park", "target": "market_square", "hours": 2},
+    {"id": "road_market_high", "source": "market_square", "target": "high_street", "hours": 1},
+    {"id": "road_market_cafe", "source": "market_square", "target": "cafe_lane", "hours": 1},
+    {"id": "road_market_south", "source": "market_square", "target": "south_market", "hours": 1},
+    {"id": "road_port_warehouse", "source": "port_gate", "target": "warehouse_row", "hours": 1},
+    {"id": "road_warehouse_dock", "source": "warehouse_row", "target": "dock", "hours": 1},
+    {"id": "road_homes_south", "source": "north_homes", "target": "south_homes", "hours": 2},
+    {"id": "road_south_market", "source": "south_homes", "target": "south_market", "hours": 2}
+  ],
+  "economy": {
+    "base_food_price": 220,
+    "min_price": 150,
+    "max_price": 700,
+    "price_demand_alpha": 0.06,
+    "price_stock_beta": 0.035,
+    "initial_shop_stock": 80,
+    "supplier_stock": 2200,
+    "supplier_daily_capacity": 60,
+    "supplier_initial_cash": 250000,
+    "wholesale_price": 140,
+    "entrant_reserve_stock": 40,
+    "entrant_reserve_cash": 2000,
+    "daily_restock": 12,
+    "shortage_restock": 4
+  },
+  "businesses": [
+    {"id": "business_001", "name": "Harbor Grocer", "location": "market_square", "kind": "grocer"},
+    {"id": "business_002", "name": "Dockside Pantry", "location": "port_gate", "kind": "grocer"},
+    {"id": "business_003", "name": "North Star Market", "location": "north_homes", "kind": "grocer"},
+    {"id": "business_004", "name": "Sunrise Cafe", "location": "cafe_lane", "kind": "cafe"},
+    {"id": "business_005", "name": "Anchor Cafe", "location": "dock", "kind": "cafe"},
+    {"id": "business_006", "name": "Menders Workshop", "location": "high_street", "kind": "repair"},
+    {"id": "business_007", "name": "Harbor Hardware", "location": "warehouse_row", "kind": "repair"},
+    {"id": "business_008", "name": "Park Kiosk", "location": "town_park", "kind": "grocer"},
+    {"id": "business_009", "name": "South Market", "location": "south_market", "kind": "grocer"}
+  ],
+  "jobs": [
+    {"kind": "shopkeeper", "title": "Shopkeeper", "wage": 240},
+    {"kind": "cook", "title": "Cook", "wage": 260},
+    {"kind": "warehouse_worker", "title": "Warehouse Worker", "wage": 230},
+    {"kind": "repairer", "title": "Repairer", "wage": 250},
+    {"kind": "clerk", "title": "Clerk", "wage": 210},
+    {"kind": "manager", "title": "Manager", "wage": 300}
+  ]
+}

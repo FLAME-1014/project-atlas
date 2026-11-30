@@ -1,0 +1,1622 @@
+{
+  "title": "Harbor Town · 离线配对验收",
+  "batch_id": "752aa3a5-c648-497b-b76d-311a1b826dc9",
+  "scenario_id": "harbor_town_v001",
+  "seeds": [
+    2026,
+    2027,
+    2028,
+    2029,
+    2030,
+    2031,
+    2032,
+    2033,
+    2034,
+    2035
+  ],
+  "horizon_ticks": 720,
+  "intervention_start_tick": 169,
+  "intervention_end_tick_exclusive": 337,
+  "results_tick": 720,
+  "treatments": {
+    "food_shortage": {
+      "label": "食物短缺",
+      "description": "第 8–14 天每店每次补货上限从 12 件降至 4 件。"
+    },
+    "road_closure": {
+      "label": "港区道路封闭",
+      "description": "第 8–14 天封闭港区至市场的主干道。"
+    },
+    "new_shop": {
+      "label": "新商店进入",
+      "description": "第 8 天 Tideway Foods 在南市场开业，初始库存 40 件。"
+    }
+  },
+  "outcomes": [
+    "employment_rate",
+    "mean_hunger",
+    "mean_fatigue",
+    "mean_social",
+    "mean_economic",
+    "mean_price",
+    "shop_stock",
+    "sales_units",
+    "commute_hours",
+    "new_shop_sales",
+    "total_cash"
+  ],
+  "results": {
+    "food_shortage": {
+      "employment_rate": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_hunger": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_fatigue": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_social": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_economic": {
+        "pairs": 10,
+        "mean_delta": 0.212,
+        "sample_sd": 0.5221,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.58
+          },
+          {
+            "seed": 2027,
+            "delta": 0.38
+          },
+          {
+            "seed": 2028,
+            "delta": 0.22
+          },
+          {
+            "seed": 2029,
+            "delta": -0.4
+          },
+          {
+            "seed": 2030,
+            "delta": -0.54
+          },
+          {
+            "seed": 2031,
+            "delta": -0.32
+          },
+          {
+            "seed": 2032,
+            "delta": 1.2
+          },
+          {
+            "seed": 2033,
+            "delta": 0.16
+          },
+          {
+            "seed": 2034,
+            "delta": 0.44
+          },
+          {
+            "seed": 2035,
+            "delta": 0.4
+          }
+        ]
+      },
+      "mean_price": {
+        "pairs": 10,
+        "mean_delta": 0.8143,
+        "sample_sd": 0.3091,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 1.429
+          },
+          {
+            "seed": 2027,
+            "delta": 1.0
+          },
+          {
+            "seed": 2028,
+            "delta": 1.143
+          },
+          {
+            "seed": 2029,
+            "delta": 0.857
+          },
+          {
+            "seed": 2030,
+            "delta": 0.429
+          },
+          {
+            "seed": 2031,
+            "delta": 0.714
+          },
+          {
+            "seed": 2032,
+            "delta": 0.571
+          },
+          {
+            "seed": 2033,
+            "delta": 0.571
+          },
+          {
+            "seed": 2034,
+            "delta": 0.572
+          },
+          {
+            "seed": 2035,
+            "delta": 0.857
+          }
+        ]
+      },
+      "shop_stock": {
+        "pairs": 10,
+        "mean_delta": -49.6,
+        "sample_sd": 12.5096,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": -65.0
+          },
+          {
+            "seed": 2027,
+            "delta": -61.0
+          },
+          {
+            "seed": 2028,
+            "delta": -70.0
+          },
+          {
+            "seed": 2029,
+            "delta": -49.0
+          },
+          {
+            "seed": 2030,
+            "delta": -38.0
+          },
+          {
+            "seed": 2031,
+            "delta": -49.0
+          },
+          {
+            "seed": 2032,
+            "delta": -32.0
+          },
+          {
+            "seed": 2033,
+            "delta": -38.0
+          },
+          {
+            "seed": 2034,
+            "delta": -43.0
+          },
+          {
+            "seed": 2035,
+            "delta": -51.0
+          }
+        ]
+      },
+      "sales_units": {
+        "pairs": 10,
+        "mean_delta": 50.6,
+        "sample_sd": 12.7906,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 68.0
+          },
+          {
+            "seed": 2027,
+            "delta": 63.0
+          },
+          {
+            "seed": 2028,
+            "delta": 71.0
+          },
+          {
+            "seed": 2029,
+            "delta": 47.0
+          },
+          {
+            "seed": 2030,
+            "delta": 35.0
+          },
+          {
+            "seed": 2031,
+            "delta": 47.0
+          },
+          {
+            "seed": 2032,
+            "delta": 38.0
+          },
+          {
+            "seed": 2033,
+            "delta": 39.0
+          },
+          {
+            "seed": 2034,
+            "delta": 45.0
+          },
+          {
+            "seed": 2035,
+            "delta": 53.0
+          }
+        ]
+      },
+      "commute_hours": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "new_shop_sales": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "total_cash": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      }
+    },
+    "road_closure": {
+      "employment_rate": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_hunger": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_fatigue": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_social": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_economic": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_price": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "shop_stock": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "sales_units": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "commute_hours": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "new_shop_sales": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "total_cash": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      }
+    },
+    "new_shop": {
+      "employment_rate": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_hunger": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_fatigue": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_social": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "mean_economic": {
+        "pairs": 10,
+        "mean_delta": 0.052,
+        "sample_sd": 0.2992,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": -0.18
+          },
+          {
+            "seed": 2027,
+            "delta": 0.58
+          },
+          {
+            "seed": 2028,
+            "delta": -0.16
+          },
+          {
+            "seed": 2029,
+            "delta": -0.14
+          },
+          {
+            "seed": 2030,
+            "delta": 0.06
+          },
+          {
+            "seed": 2031,
+            "delta": -0.28
+          },
+          {
+            "seed": 2032,
+            "delta": 0.42
+          },
+          {
+            "seed": 2033,
+            "delta": 0.38
+          },
+          {
+            "seed": 2034,
+            "delta": -0.04
+          },
+          {
+            "seed": 2035,
+            "delta": -0.12
+          }
+        ]
+      },
+      "mean_price": {
+        "pairs": 10,
+        "mean_delta": -0.6304,
+        "sample_sd": 0.1426,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": -0.375
+          },
+          {
+            "seed": 2027,
+            "delta": -0.696
+          },
+          {
+            "seed": 2028,
+            "delta": -0.518
+          },
+          {
+            "seed": 2029,
+            "delta": -0.643
+          },
+          {
+            "seed": 2030,
+            "delta": -0.821
+          },
+          {
+            "seed": 2031,
+            "delta": -0.554
+          },
+          {
+            "seed": 2032,
+            "delta": -0.768
+          },
+          {
+            "seed": 2033,
+            "delta": -0.554
+          },
+          {
+            "seed": 2034,
+            "delta": -0.571
+          },
+          {
+            "seed": 2035,
+            "delta": -0.804
+          }
+        ]
+      },
+      "shop_stock": {
+        "pairs": 10,
+        "mean_delta": 80.5,
+        "sample_sd": 8.3566,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 69.0
+          },
+          {
+            "seed": 2027,
+            "delta": 82.0
+          },
+          {
+            "seed": 2028,
+            "delta": 78.0
+          },
+          {
+            "seed": 2029,
+            "delta": 82.0
+          },
+          {
+            "seed": 2030,
+            "delta": 90.0
+          },
+          {
+            "seed": 2031,
+            "delta": 76.0
+          },
+          {
+            "seed": 2032,
+            "delta": 93.0
+          },
+          {
+            "seed": 2033,
+            "delta": 72.0
+          },
+          {
+            "seed": 2034,
+            "delta": 73.0
+          },
+          {
+            "seed": 2035,
+            "delta": 90.0
+          }
+        ]
+      },
+      "sales_units": {
+        "pairs": 10,
+        "mean_delta": -26.4,
+        "sample_sd": 8.1948,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": -16.0
+          },
+          {
+            "seed": 2027,
+            "delta": -25.0
+          },
+          {
+            "seed": 2028,
+            "delta": -25.0
+          },
+          {
+            "seed": 2029,
+            "delta": -29.0
+          },
+          {
+            "seed": 2030,
+            "delta": -36.0
+          },
+          {
+            "seed": 2031,
+            "delta": -24.0
+          },
+          {
+            "seed": 2032,
+            "delta": -37.0
+          },
+          {
+            "seed": 2033,
+            "delta": -16.0
+          },
+          {
+            "seed": 2034,
+            "delta": -19.0
+          },
+          {
+            "seed": 2035,
+            "delta": -37.0
+          }
+        ]
+      },
+      "commute_hours": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      },
+      "new_shop_sales": {
+        "pairs": 10,
+        "mean_delta": 15.5,
+        "sample_sd": 3.3082,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 13.0
+          },
+          {
+            "seed": 2027,
+            "delta": 15.0
+          },
+          {
+            "seed": 2028,
+            "delta": 13.0
+          },
+          {
+            "seed": 2029,
+            "delta": 19.0
+          },
+          {
+            "seed": 2030,
+            "delta": 17.0
+          },
+          {
+            "seed": 2031,
+            "delta": 14.0
+          },
+          {
+            "seed": 2032,
+            "delta": 21.0
+          },
+          {
+            "seed": 2033,
+            "delta": 13.0
+          },
+          {
+            "seed": 2034,
+            "delta": 11.0
+          },
+          {
+            "seed": 2035,
+            "delta": 19.0
+          }
+        ]
+      },
+      "total_cash": {
+        "pairs": 10,
+        "mean_delta": 0.0,
+        "sample_sd": 0.0,
+        "seed_deltas": [
+          {
+            "seed": 2026,
+            "delta": 0.0
+          },
+          {
+            "seed": 2027,
+            "delta": 0.0
+          },
+          {
+            "seed": 2028,
+            "delta": 0.0
+          },
+          {
+            "seed": 2029,
+            "delta": 0.0
+          },
+          {
+            "seed": 2030,
+            "delta": 0.0
+          },
+          {
+            "seed": 2031,
+            "delta": 0.0
+          },
+          {
+            "seed": 2032,
+            "delta": 0.0
+          },
+          {
+            "seed": 2033,
+            "delta": 0.0
+          },
+          {
+            "seed": 2034,
+            "delta": 0.0
+          },
+          {
+            "seed": 2035,
+            "delta": 0.0
+          }
+        ]
+      }
+    }
+  },
+  "audit": {
+    "completed_runs": 60,
+    "paired_comparisons": 30,
+    "pre_period_equal_pairs": 30,
+    "pre_period_snapshots_per_pair": 169,
+    "snapshots_audited": 43260,
+    "events_audited": 1196875,
+    "simulated_hours": 43200,
+    "database_sha256": "7f7d3f7717677d097ea5473611de51f89958c915e1823b170839d9c314ef0d7d",
+    "source_artifacts": {
+      "report.json": "6cd59391e344a2bc8fd6373cc4a5007d97ddbc88c7c0bbc1ab94d792c67d0348",
+      "summary.csv": "bd115e7f622ed4871283fbc0c86ac3a99bcd31003c1b0d64d2cd6bf66f1578aa",
+      "pairs.csv": "32334eca13f4f7318d1e4ce6bf85510d48bbfc65304e39babc9a5e95257114a3"
+    }
+  }
+}

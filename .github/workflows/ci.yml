@@ -1,0 +1,55 @@
+name: ATLAS CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.20"
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Sync locked environment
+        run: uv sync --locked
+      - name: Test
+        run: uv run --locked python -m pytest -q
+      - name: Lint
+        run: uv run --locked ruff check src tests
+      - name: Compile
+        run: uv run --locked python -m compileall -q src tests
+
+  frontend:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.20"
+          enable-cache: true
+      - name: Set up Python for API-backed browser tests
+        run: uv python install 3.12
+        working-directory: backend
+      - name: Sync API-backed browser-test environment
+        run: uv sync --locked
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chrome
+      - run: npm run test:e2e

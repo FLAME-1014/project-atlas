@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+dist/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.cache/
+data/
+playwright-report/
+test-results/
+.superpowers/
+.env
+.env.*
+*.sqlite*
+*.log
