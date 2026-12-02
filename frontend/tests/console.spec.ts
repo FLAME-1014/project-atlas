@@ -89,7 +89,8 @@ test.describe('Harbor Town console', () => {
     await page.goto('/')
     await expect(page.locator('.tick-badge')).toContainText('T60 / 72')
     await expect(page.locator('.timeline-item')).toHaveCount(250)
-    await expect(page.locator('.timeline-item').first()).toContainText(newest.items[0].summary)
+    await expect(page.locator('.timeline-item').first()).toHaveAttribute('data-cursor', String(newest.items[0].cursor))
+    await expect(page.locator('.timeline-entry').first().locator('.timeline-source')).toContainText(newest.items[0].summary)
     await page.getByRole('button', { name: '更早事件' }).click()
     await expect(page.locator('.timeline-item').first()).toHaveAttribute('data-cursor', String(newest.items.at(-1).cursor - 1))
     await page.getByRole('button', { name: '较新事件' }).click()
@@ -106,6 +107,58 @@ test.describe('Harbor Town console', () => {
     await expect(page.locator('.tick-badge')).toContainText('T61 / 72')
     await expect(page.locator('.metrics-panel .mono')).toHaveText('T40')
     await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('scene view stays tied to the model snapshot and links people to source events', async ({ page, request }) => {
+    const created = await request.post('/api/v1/runs', { data: { seed: 2026, max_ticks: 48 } })
+    const { id } = await created.json()
+    expect((await request.post(`/api/v1/runs/${id}/advance`, { data: { ticks: 10 } })).ok()).toBeTruthy()
+    const [stateResponse, agentsResponse] = await Promise.all([
+      request.get(`/api/v1/runs/${id}/state?tick=10`),
+      request.get(`/api/v1/runs/${id}/agents?tick=10`),
+    ])
+    const eventResponse = await request.get(`/api/v1/runs/${id}/events?through_tick=10&order=desc&limit=250`)
+    const world = await stateResponse.json()
+    const agents = (await agentsResponse.json()).items
+    const events = (await eventResponse.json()).items
+    const historicalEvent = events.find((event: { tick: number }) => event.tick < 10)
+    expect(historicalEvent).toBeTruthy()
+    const northernResidents = agents.filter((agent: { location: string }) => agent.location === 'north_homes')
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: '云港镇 · 第 1 天' })).toBeVisible()
+    await expect(page.locator('.district-summary')).toContainText(`生活区 ${agents.filter((agent: { location: string }) => world.locations.find((location: { id: string; district: string }) => location.id === agent.location)?.district === 'residential').length} 位`)
+    await expect(page.locator('.map-node')).toHaveCount(world.locations.length)
+    await expect(page.getByRole('button', { name: '路网' })).toHaveAttribute('aria-pressed', 'false')
+    await page.getByRole('button', { name: '路网' }).click()
+    await expect(page.locator('.map-canvas')).toHaveClass(/network-view/)
+    await expect(page.getByRole('button', { name: '路网' })).toHaveAttribute('aria-pressed', 'true')
+
+    const northernLocation = page.getByRole('button', { name: `北岸住区，${northernResidents.length} 位居民，1 家商店` })
+    await northernLocation.click()
+    const expectedResident = northernResidents.find((agent: { activity: string }) => agent.activity === 'working') ?? northernResidents[0]
+    const residentName = `镇民 ${expectedResident.name.match(/\d+/)?.[0]}`
+    await page.locator('.location-people').getByRole('button', { name: new RegExp(residentName) }).click()
+    await expect(page.locator('.scene-selection')).toContainText(residentName)
+    await expect(page.locator('.resident-panel')).toContainText(residentName)
+    await expect(page.locator('.resident-panel')).toContainText('北岸住区')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+
+    const slider = page.getByRole('slider', { name: '选择回看时间' })
+    await expect(slider).toHaveValue('10')
+    const firstStory = page.locator(`.timeline-item[data-cursor="${historicalEvent.cursor}"]`)
+    await expect(firstStory).toBeVisible()
+    const source = firstStory.locator('xpath=..').locator('.timeline-source')
+    await source.locator('summary').click()
+    await expect(source).toHaveAttribute('open', '')
+    await expect(source).toContainText(historicalEvent.kind)
+    const eventText = await source.locator('p').last().textContent()
+    await firstStory.click()
+    await expect(slider).toHaveValue(String(historicalEvent.tick))
+    await expect(page.getByText('历史回看')).toBeVisible()
+    await expect(page.locator('.scene-panel-head')).toContainText(`${String(historicalEvent.tick % 24).padStart(2, '0')}:00`)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    expect(eventText).toBe(historicalEvent.summary)
   })
 
   test('configured viewport stays usable without horizontal overflow', async ({ page }, testInfo) => {
