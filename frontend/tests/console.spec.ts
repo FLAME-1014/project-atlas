@@ -215,15 +215,12 @@ test.describe('Harbor Town console', () => {
     await expect(residentHistory).toHaveAttribute('data-tick', '169')
     let releaseDelayedSnapshot!: () => void
     let markDelayedRequestStarted!: () => void
-    let markDelayedRequestCompleted!: () => void
     const delayedSnapshot = new Promise<void>((resolve) => { releaseDelayedSnapshot = resolve })
     const delayedRequestStarted = new Promise<void>((resolve) => { markDelayedRequestStarted = resolve })
-    const delayedRequestCompleted = new Promise<void>((resolve) => { markDelayedRequestCompleted = resolve })
     await page.route(`**/api/v1/runs/${interventionRun.id}/state?tick=168`, async (route) => {
       markDelayedRequestStarted()
       await delayedSnapshot
       await route.continue()
-      markDelayedRequestCompleted()
     })
     await control.fill('168')
     await expect(control).toHaveValue('168')
@@ -232,8 +229,15 @@ test.describe('Harbor Town console', () => {
     await expect(control).toHaveValue('169')
     await expect(page.locator('.scene-panel-head')).toContainText('T169')
     expect(await page.locator('.district-summary').textContent()).toContain(`${afterShopWorld.businesses.length} 家`)
+    const delayedResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname === `/api/v1/runs/${interventionRun.id}/state` && url.searchParams.get('tick') === '168'
+    })
     releaseDelayedSnapshot()
-    await delayedRequestCompleted
+    const staleSnapshotResponse = await delayedResponse
+    await staleSnapshotResponse.finished()
+    expect(await staleSnapshotResponse.json()).toMatchObject({ tick: 168 })
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
     await page.unroute(`**/api/v1/runs/${interventionRun.id}/state?tick=168`)
     await expect(control).toHaveValue('169')
     await expect(page.locator('.scene-panel-head')).toContainText('T169')
