@@ -213,6 +213,32 @@ test.describe('Harbor Town console', () => {
     await page.locator('.location-people [data-resident]').first().click()
     const residentHistory = page.locator('.resident-history')
     await expect(residentHistory).toHaveAttribute('data-tick', '169')
+    let releaseDelayedSnapshot!: () => void
+    let markDelayedRequestStarted!: () => void
+    let markDelayedRequestCompleted!: () => void
+    const delayedSnapshot = new Promise<void>((resolve) => { releaseDelayedSnapshot = resolve })
+    const delayedRequestStarted = new Promise<void>((resolve) => { markDelayedRequestStarted = resolve })
+    const delayedRequestCompleted = new Promise<void>((resolve) => { markDelayedRequestCompleted = resolve })
+    await page.route(`**/api/v1/runs/${interventionRun.id}/state?tick=168`, async (route) => {
+      markDelayedRequestStarted()
+      await delayedSnapshot
+      await route.continue()
+      markDelayedRequestCompleted()
+    })
+    await control.fill('168')
+    await expect(control).toHaveValue('168')
+    await delayedRequestStarted
+    await control.fill('169')
+    await expect(control).toHaveValue('169')
+    await expect(page.locator('.scene-panel-head')).toContainText('T169')
+    expect(await page.locator('.district-summary').textContent()).toContain(`${afterShopWorld.businesses.length} 家`)
+    releaseDelayedSnapshot()
+    await delayedRequestCompleted
+    await page.unroute(`**/api/v1/runs/${interventionRun.id}/state?tick=168`)
+    await expect(control).toHaveValue('169')
+    await expect(page.locator('.scene-panel-head')).toContainText('T169')
+    await expect(residentHistory).toHaveAttribute('data-tick', '169')
+
     await control.fill('168')
     await expect(control).toHaveValue('168')
     await expect(page.locator('.scene-panel-head')).toContainText('T168')

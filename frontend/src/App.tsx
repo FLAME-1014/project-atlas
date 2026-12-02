@@ -399,11 +399,11 @@ function ExperimentDetail({ experiment, onRefresh }: { experiment: Experiment; o
     </div><p className="disclaimer">{experiment.disclaimer}</p></div>
 }
 
-function RunControls({ run, reviewTick, onReviewTick, onAdvance, onCommand, busy }: { run?: Run; reviewTick: number; onReviewTick: (tick: number) => void; onAdvance: (ticks: number) => void; onCommand: (command: 'resume' | 'pause' | 'stop') => void; busy: boolean }) {
+function RunControls({ run, reviewTick, targetTick, onReviewTick, onAdvance, onCommand, busy }: { run?: Run; reviewTick: number; targetTick: number; onReviewTick: (tick: number) => void; onAdvance: (ticks: number) => void; onCommand: (command: 'resume' | 'pause' | 'stop') => void; busy: boolean }) {
   if (!run) return null
   const canAdvance = run.status === 'paused'
   return <div className="run-controls">
-    <div className="control-left"><div className="control-title"><span className="eyebrow">时间控制</span><strong>{tickLabel(reviewTick)}</strong>{reviewTick !== run.tick && <span className="history-tag">历史回看</span>}</div><input type="range" min="0" max={run.tick} value={reviewTick} onChange={(event) => onReviewTick(Number(event.target.value))} aria-label="选择回看时间" /><div className="range-labels"><span>T0</span><span>回看 T{reviewTick}</span><span>当前 T{run.tick}</span></div></div>
+    <div className="control-left"><div className="control-title"><span className="eyebrow">时间控制</span><strong>{tickLabel(targetTick)}</strong>{targetTick !== reviewTick ? <span className="history-tag">正在读取历史快照</span> : targetTick !== run.tick && <span className="history-tag">历史回看</span>}</div><input type="range" min="0" max={run.tick} value={targetTick} onChange={(event) => onReviewTick(Number(event.target.value))} aria-label="选择回看时间" /><div className="range-labels"><span>T0</span><span>回看 T{targetTick}</span><span>当前 T{run.tick}</span></div></div>
     <div className="control-actions"><button className="button button-quiet" onClick={() => onAdvance(1)} disabled={!canAdvance || busy} title="推进一个小时"><Icon name="arrow" size={15} />+1 小时</button><button className="button button-quiet" onClick={() => onAdvance(24)} disabled={!canAdvance || busy} title="推进一天"><Icon name="clock" size={15} />+1 天</button>{run.status === 'running' ? <button className="button button-outline" onClick={() => onCommand('pause')} disabled={busy}><Icon name="pause" size={15} />暂停</button> : <button className="button button-primary" onClick={() => onCommand('resume')} disabled={busy || run.status === 'completed' || run.status === 'stopped'}><Icon name="play" size={15} />继续运行</button>}<button className="button danger-quiet" onClick={() => onCommand('stop')} disabled={busy || run.status === 'stopped' || run.status === 'completed'} aria-label="停止运行"><Icon name="stop" size={15} />停止</button></div>
   </div>
 }
@@ -421,6 +421,7 @@ export function App() {
   const [selectedExperimentId, setSelectedExperimentId] = useState('')
   const [selectedAgentId, setSelectedAgentId] = useState('')
   const [reviewTick, setReviewTick] = useState(0)
+  const [targetTick, setTargetTick] = useState(0)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -433,6 +434,7 @@ export function App() {
   const requestVersion = useRef(0)
   const pinnedTick = useRef<number>()
   const runTickRef = useRef(0)
+  const reviewTickRef = useRef(0)
   const refreshTimer = useRef<number>()
 
   const loadRuns = useCallback(async (preferredId?: string) => {
@@ -468,9 +470,14 @@ export function App() {
       setAgents(residentData.items)
       setMetrics(metricData.items)
       setReviewTick(targetTick)
+      reviewTickRef.current = targetTick
+      setTargetTick(targetTick)
       setSelectedAgentId((existing) => tick === undefined && !pinnedTick.current || residentData.items.some((agent) => agent.id === existing) ? existing : '')
     } catch (caught) {
-      if (version === requestVersion.current) setError(caught instanceof Error ? caught.message : '读取运行数据失败')
+      if (version === requestVersion.current) {
+        setTargetTick(reviewTickRef.current)
+        setError(caught instanceof Error ? caught.message : '读取运行数据失败')
+      }
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
@@ -490,8 +497,8 @@ export function App() {
 
   useEffect(() => {
     if (!selectedRunId) return
-    runTickRef.current = 0; pinnedTick.current = undefined
-    setRun(undefined); setWorld(null); setAgents([]); setMetrics([]); setReviewTick(0)
+    runTickRef.current = 0; reviewTickRef.current = 0; pinnedTick.current = undefined
+    setRun(undefined); setWorld(null); setAgents([]); setMetrics([]); setReviewTick(0); setTargetTick(0)
     void loadRunData(selectedRunId)
     const stop = openRunStream(selectedRunId, streamCursors.current.get(selectedRunId) ?? 0, (envelope) => {
       streamCursors.current.set(selectedRunId, envelope.cursor)
@@ -508,7 +515,8 @@ export function App() {
   const selectedExperiment = experiments.find((experiment) => experiment.id === selectedExperimentId)
 
   const reviewAt = async (tick: number) => {
-    if (!selectedRunId || tick === reviewTick) return
+    if (!selectedRunId || tick === targetTick && tick === reviewTick) return
+    setTargetTick(tick)
     pinnedTick.current = tick < runTickRef.current ? tick : undefined
     await loadRunData(selectedRunId, tick)
   }
@@ -569,7 +577,7 @@ export function App() {
       <div className="content-scroll">
         <div className="page-heading"><div><span className="eyebrow">PROJECT ATLAS / {mode === 'field' ? 'FIELD NOTES' : 'RESEARCH LEDGER'}</span><h1>{mode === 'field' ? '现场观测' : '研究台账'}</h1><p>{run ? <><span className="run-code">RUN {shortId(run.id)}</span> · {treatmentName[run.treatment] ?? run.treatment} · 合成情景：云港镇</> : '从一个暂停的运行开始你的观察。'}</p></div>{run && <div className="heading-meta"><StatusPill status={run.status} /><span className="tick-badge"><Icon name="clock" size={14} /> T{run.tick} / {run.max_ticks}</span></div>}</div>
         {error && <div className="error-banner" role="alert"><Icon name="signal" size={16} /><span>{error}</span><button onClick={() => setError('')} aria-label="关闭提示"><Icon name="close" size={15} /></button></div>}
-        {!selectedRunId && !loading ? <div className="full-empty"><EmptyState title="选择一个运行开始观察" body="左侧会列出本地数据库中的所有运行。你可以创建一个新的基线或干预运行。" action={<button className="button button-primary" onClick={() => setCreateOpen(true)}><Icon name="plus" size={16} />新建运行</button>} /></div> : loading && !run ? <div className="full-empty"><div className="loading-spinner" /><span>正在读取港湾数据…</span></div> : <>{mode === 'field' ? <FieldView world={world} agents={agents} runId={selectedRunId} reviewTick={reviewTick} selectedAgent={selectedAgent} selectedAgentId={selectedAgentId} mapView={mapView} onMapViewChange={setMapView} onSelectAgent={setSelectedAgentId} onCloseAgent={() => setSelectedAgentId('')} onReview={reviewAt} /> : <ResearchView metrics={metrics} experiments={experiments} selectedExperiment={selectedExperiment} onSelectExperiment={setSelectedExperimentId} onCreateExperiment={() => setExperimentOpen(true)} onRefreshExperiment={refreshExperiment} />}<RunControls run={run} reviewTick={reviewTick} onReviewTick={reviewAt} onAdvance={advance} onCommand={command} busy={busy} /></>}
+        {!selectedRunId && !loading ? <div className="full-empty"><EmptyState title="选择一个运行开始观察" body="左侧会列出本地数据库中的所有运行。你可以创建一个新的基线或干预运行。" action={<button className="button button-primary" onClick={() => setCreateOpen(true)}><Icon name="plus" size={16} />新建运行</button>} /></div> : loading && !run ? <div className="full-empty"><div className="loading-spinner" /><span>正在读取港湾数据…</span></div> : <>{mode === 'field' ? <FieldView world={world} agents={agents} runId={selectedRunId} reviewTick={reviewTick} selectedAgent={selectedAgent} selectedAgentId={selectedAgentId} mapView={mapView} onMapViewChange={setMapView} onSelectAgent={setSelectedAgentId} onCloseAgent={() => setSelectedAgentId('')} onReview={reviewAt} /> : <ResearchView metrics={metrics} experiments={experiments} selectedExperiment={selectedExperiment} onSelectExperiment={setSelectedExperimentId} onCreateExperiment={() => setExperimentOpen(true)} onRefreshExperiment={refreshExperiment} />}<RunControls run={run} reviewTick={reviewTick} targetTick={targetTick} onReviewTick={reviewAt} onAdvance={advance} onCommand={command} busy={busy} /></>}
       </div>
     </main>
     {createOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setCreateOpen(false)}><form className="modal" onSubmit={createRun}><div className="modal-head"><div><span className="eyebrow">新建观测</span><h2>创建一个运行</h2></div><button type="button" className="icon-button" onClick={() => setCreateOpen(false)} aria-label="关闭"><Icon name="close" /></button></div><p className="modal-copy">运行创建后会保持暂停。你可以按小时或按天推进，并在两个视图中同步观察同一时刻。</p><label>干预方案<select value={newRun.treatment} onChange={(event) => setNewRun({ ...newRun, treatment: event.target.value })}><option value="baseline">基线</option><option value="food_shortage">食物短缺</option><option value="road_closure">道路封闭</option><option value="new_shop">新商店</option></select></label><div className="form-grid"><label>随机种子<input type="number" value={newRun.seed} onChange={(event) => setNewRun({ ...newRun, seed: Number(event.target.value) })} /></label><label>最大小时<input type="number" min="1" max="720" value={newRun.max_ticks} onChange={(event) => setNewRun({ ...newRun, max_ticks: Number(event.target.value) })} /></label></div><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setCreateOpen(false)}>取消</button><button className="button button-primary" disabled={busy} type="submit"><Icon name="plus" size={16} />创建运行</button></div></form></div>}
