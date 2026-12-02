@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, openRunStream } from './api'
 import acceptedStudyData from './data/validated-study.json'
-import type { AcceptedStudy, Agent, EventRecord, Experiment, Metric, Run, RunStatus, WorldState } from './types'
+import type { AcceptedStudy, Agent, Business, EventRecord, Experiment, Location as WorldLocation, Metric, Run, RunStatus, WorldState } from './types'
 
 type Mode = 'field' | 'research'
 type MapView = 'scene' | 'network'
@@ -48,6 +49,17 @@ const districtBoundary: Record<string, { left: number; top: number; width: numbe
   residential: { left: 32, top: 12, width: 17, height: 54 },
   market: { left: 57, top: 20, width: 25, height: 48 },
 }
+const sceneDistrictBoundary: typeof districtBoundary = {
+  port: { left: 13, top: 15, width: 20, height: 43 },
+  residential: { left: 35, top: 40, width: 20, height: 55 },
+  market: { left: 50, top: 38, width: 29, height: 50 },
+}
+// Percentages in the image frame, projected from the lane endpoints in scripts/render_harbor_scene.py.
+const sceneLocationPositions: Record<string, { x: number; y: number }> = {
+  port_gate: { x: 19.6, y: 54.3 }, warehouse_row: { x: 26.8, y: 34.7 }, dock: { x: 16.7, y: 21 },
+  north_homes: { x: 41.3, y: 87.6 }, town_park: { x: 44.9, y: 74.8 }, south_homes: { x: 44.9, y: 44.5 },
+  market_square: { x: 60.1, y: 61.1 }, high_street: { x: 70.3, y: 67 }, cafe_lane: { x: 63.8, y: 79.7 }, south_market: { x: 57.2, y: 43.5 },
+}
 
 const outcomeMeta: Record<string, { label: string; unit: string; digits: number }> = {
   employment_rate: { label: '就业率', unit: '百分点', digits: 2 },
@@ -81,27 +93,26 @@ const memoryDescription = (summary: string) => summary
   .replace(/^(Resident \d+) buys and eats food\.$/, '$1买下食物并用餐。')
   .replace(/^(Resident \d+) talks with (Resident \d+)\.$/, '$1和$2交谈。')
   .replace(/^(Resident \d+) receives daily pay\.$/, '$1收到当天工资。')
-const eventDescription = (event: EventRecord, peopleById: Map<string, Agent>) => {
+const eventDescription = (event: EventRecord, peopleById: Map<string, Agent>, businessesById: Map<string, Business>) => {
   const resident = event.actor ? peopleById.get(event.actor) : undefined
-  const who = resident ? residentName(resident.name) : ''
   const place = placeName(event.location)
   const nameFromEvent = event.summary.match(/^Resident \d+/)?.[0]
-  const eventWho = resident ? who : nameFromEvent ? residentName(nameFromEvent) : '居民'
-  const translations: Record<string, string> = {
-    work_completed: `${eventWho}在${place}工作一小时`,
-    item_purchased: `${eventWho}在${place}买下食物并用餐`,
-    resident_arrived: `${eventWho}抵达${place}`,
-    wage_paid: `${eventWho}收到当天工资`,
-    relationship_changed: `${eventWho}在${place}与邻居交谈`,
-    inventory_changed: `商店在${place}完成补货`,
-    action_rejected: `${eventWho}在${place}未能完成行动`,
-    business_opened: `${event.summary.split(' ')[0]}在${place}开门营业`,
-    road_closure_started: '港区通往集市的主干道开始封闭',
-    road_closure_ended: '港区通往集市的主干道重新开放',
-    supply_shortage_started: '食品补货量开始受到限制',
-    supply_shortage_ended: '食品补货恢复正常',
-  }
-  return translations[event.kind] ?? event.summary
+  const who = residentName(resident?.name ?? nameFromEvent ?? '居民')
+  const business = event.actor ? businessesById.get(event.actor) : undefined
+  const target = typeof event.data?.target === 'string' ? peopleById.get(event.data.target) : undefined
+  if (event.kind === 'work_completed') return `${who}在${place}工作一小时`
+  if (event.kind === 'item_purchased') return `${who}在${place}买下食物并用餐`
+  if (event.kind === 'resident_arrived') return `${who}抵达${place}`
+  if (event.kind === 'wage_paid') return `${who}收到当天工资`
+  if (event.kind === 'relationship_changed') return `${who}在${place}与${target ? residentName(target.name) : '另一位居民'}交谈`
+  if (event.kind === 'inventory_changed' && business && typeof event.data?.delta === 'number') return `${business.name}在${place}补充 ${event.data.delta} 件食品`
+  if (event.kind === 'action_rejected') return `${who}在${place}未能完成行动`
+  if (event.kind === 'business_opened' && business) return `${business.name}在${place}开门营业`
+  if (event.kind === 'road_closure_started') return '港区通往集市的主干道开始封闭'
+  if (event.kind === 'road_closure_ended') return '港区通往集市的主干道重新开放'
+  if (event.kind === 'supply_shortage_started' && typeof event.data?.units_per_shop === 'number') return `食品补货量开始受到限制，每店每次最多 ${event.data.units_per_shop} 件`
+  if (event.kind === 'supply_shortage_ended') return '食品补货恢复正常'
+  return event.summary
 }
 const formatOutcome = (key: string, value: number, signed = false) => {
   const prefix = signed && value > 0 ? '+' : ''
@@ -151,7 +162,51 @@ function RunPicker({ runs, selectedId, onSelect, onCreate }: { runs: Run[]; sele
 }
 
 function MapPanel({ world, agents, selectedAgentId, selectedAgent, onSelectAgent, mapView, onMapViewChange }: { world: WorldState | null; agents: Agent[]; selectedAgentId?: string; selectedAgent?: Agent; onSelectAgent: (id: string) => void; mapView: MapView; onMapViewChange: (view: MapView) => void }) {
-  const [openLocationId, setOpenLocationId] = useState('')
+  const [openLocation, setOpenLocation] = useState<{ id: string; tick: number }>()
+  const [locationPanelPosition, setLocationPanelPosition] = useState<{ left: number; top: number }>()
+  const locationDetails = useRef<HTMLDivElement>(null)
+  const locationTrigger = useRef<HTMLButtonElement | null>(null)
+  const openLocationId = openLocation?.tick === world?.tick ? openLocation?.id : undefined
+  useEffect(() => setOpenLocation(undefined), [world?.tick])
+  useEffect(() => {
+    if (!openLocationId) return
+    const closeOutsidePanel = (event: PointerEvent) => {
+      if (!(event.target instanceof Element)) return
+      if (event.target.closest('.map-canvas') || event.target.closest('.location-people')) return
+      setOpenLocation(undefined)
+      setLocationPanelPosition(undefined)
+    }
+    window.addEventListener('pointerdown', closeOutsidePanel)
+    return () => window.removeEventListener('pointerdown', closeOutsidePanel)
+  }, [openLocationId])
+  useEffect(() => {
+    if (!openLocationId) return
+    const positionPanel = () => {
+      const trigger = locationTrigger.current?.getBoundingClientRect()
+      const panel = locationDetails.current
+      if (!trigger || !panel) return
+      const bounds = panel.getBoundingClientRect()
+      const left = Math.max(12, Math.min(trigger.left + (trigger.width - bounds.width) / 2, window.innerWidth - bounds.width - 12))
+      const below = trigger.bottom + 10
+      const top = below + bounds.height <= window.innerHeight - 12
+        ? below
+        : Math.max(12, trigger.top - bounds.height - 10)
+      setLocationPanelPosition({ left, top })
+    }
+    positionPanel()
+    locationDetails.current?.focus({ preventScroll: true })
+    window.addEventListener('resize', positionPanel)
+    window.addEventListener('scroll', positionPanel, true)
+    return () => {
+      window.removeEventListener('resize', positionPanel)
+      window.removeEventListener('scroll', positionPanel, true)
+    }
+  }, [openLocationId])
+  const closeLocation = () => {
+    setOpenLocation(undefined)
+    setLocationPanelPosition(undefined)
+    locationTrigger.current?.focus({ preventScroll: false })
+  }
   const locations = world?.locations ?? []
   const locationById = useMemo(() => new Map(locations.map((loc) => [loc.id, loc])), [locations])
   const peopleAt = useMemo(() => {
@@ -172,49 +227,65 @@ function MapPanel({ world, agents, selectedAgentId, selectedAgent, onSelectAgent
   const activeTravel = activityCounts.travelling ?? 0
   const activeWork = activityCounts.working ?? 0
   const activeMeals = activityCounts.eating ?? 0
+  const businesses = world?.businesses ?? []
   const openRoads = world?.roads?.filter((road) => road.open).length ?? 0
+  const selectedLocation = locations.find((location) => location.id === openLocationId)
+  const selectedLocationPeople = selectedLocation ? peopleAt.get(selectedLocation.id) ?? [] : []
+  const selectedLocationBusinesses = businesses.filter((business) => business.location === openLocationId)
+  const mapPosition = (location: WorldLocation) => mapView === 'scene'
+    ? sceneLocationPositions[location.id] ?? location
+    : location
   return <section className="panel map-panel">
     <div className="panel-head scene-panel-head"><div><h3>云港镇 · 第 {Math.floor((world?.tick ?? 0) / 24) + 1} 天</h3><p>T{world?.tick ?? 0} · {String((world?.tick ?? 0) % 24).padStart(2, '0')}:00</p></div><div className="map-tools"><span className="scene-disclaimer">模型构想 · 合成画面</span><div className="map-switcher" role="group" aria-label="场景显示方式"><button className={mapView === 'scene' ? 'active' : ''} onClick={() => onMapViewChange('scene')} aria-pressed={mapView === 'scene'}>场景</button><button className={mapView === 'network' ? 'active' : ''} onClick={() => onMapViewChange('network')} aria-pressed={mapView === 'network'}>路网</button></div></div></div>
-    {!world ? <EmptyState title="地图尚未载入" body="选择一个运行后，这里会显示真实的道路、地点和居民位置。" /> :
+    {!world ? <EmptyState title="地图尚未载入" body="选择一个运行后，这里会显示模型定义的道路、地点和居民位置。" /> :
       <div className={`map-canvas ${mapView === 'scene' ? 'scene-view' : 'network-view'}`} role="group" aria-label={`云港镇${mapView === 'scene' ? '场景模型图' : '空间路网图'}，居民、地点、商店与道路均来自模拟 T${world?.tick} 快照`}>
         {world.districts.map((district) => {
-          const boundary = districtBoundary[district.id]
+          const boundary = (mapView === 'scene' ? sceneDistrictBoundary : districtBoundary)[district.id]
           return boundary && <span key={district.id} className={`district-marker district-${district.id}`} style={{ left: `${boundary.left}%`, top: `${boundary.top}%`, width: `${boundary.width}%`, height: `${boundary.height}%` }} />
         })}
         <div className="scene-overlay" aria-hidden="true"><span>云港镇 · 合成场景图</span><span>沿岸聚落</span></div>
         <svg className="roads-layer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="港湾道路">
           {world.roads?.map((road) => {
             const a = locationById.get(road.source); const b = locationById.get(road.target)
-            return a && b ? <line key={`${road.source}-${road.target}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={road.open ? 'road-open' : 'road-closed'} /> : null
+            if (!a || !b) return null
+            const start = mapPosition(a)
+            const end = mapPosition(b)
+            return <line key={`${road.source}-${road.target}`} x1={start.x} y1={start.y} x2={end.x} y2={end.y} className={road.open ? 'road-open' : 'road-closed'} />
           })}
         </svg>
         {locations.map((loc) => {
           const locationPeople = peopleAt.get(loc.id) ?? []
-          const selectedHere = locationPeople.find((person) => person.id === selectedAgentId)
+          const selectedHere = locationPeople.some((person) => person.id === selectedAgentId)
+          const locationBusinesses = businesses.filter((business) => business.location === loc.id)
           const showPeople = openLocationId === loc.id
-          const businesses = (world.businesses ?? []).filter((business) => business.location === loc.id)
-          return <div className={`map-location ${selectedHere ? 'has-selection' : ''}`} key={loc.id} style={{ left: `${loc.x}%`, top: `${loc.y}%` }}>
-            <button className="map-node" onClick={() => setOpenLocationId(showPeople ? '' : loc.id)} aria-expanded={showPeople} aria-label={`${placeName(loc.id)}，${locationPeople.length} 位居民，${businesses.length} 家商店`} title={`${placeName(loc.id)} · ${districtName[loc.district] ?? loc.district}`}>
+          const position = mapPosition(loc)
+          return <div className={`map-location ${selectedHere ? 'has-selection' : ''}`} key={loc.id} data-location={loc.id} style={{ left: `${position.x}%`, top: `${position.y}%` }}>
+            <button className="map-node" onClick={(event) => {
+              locationTrigger.current = event.currentTarget
+              setLocationPanelPosition(undefined)
+              setOpenLocation(showPeople ? undefined : { id: loc.id, tick: world.tick })
+            }} aria-expanded={showPeople} aria-controls={showPeople ? 'location-people' : undefined} aria-label={`${placeName(loc.id)}，${locationPeople.length} 位居民，${locationBusinesses.length} 家商店`} title={`${placeName(loc.id)} · ${districtName[loc.district] ?? loc.district}`}>
               <span className="location-pin" /><span className="location-name">{placeName(loc.id)}</span>
               {locationPeople.length > 0 && <span className="person-count">{locationPeople.length}<span className="sr-only">位居民</span></span>}
             </button>
-            {businesses.length > 0 && <span className="shop-mark" title={`${businesses.map((shop) => shop.name).join('、')} · 共 ${businesses.length} 家`}><Icon name="store" size={12} /><span>{businesses.length > 1 ? businesses.length : ''}</span></span>}
-            {showPeople && <div className="location-people" role="group" aria-label={`${placeName(loc.id)}的居民`}>
-              <strong>{placeName(loc.id)} · {locationPeople.length} 位</strong>
-              {locationPeople.map((person) => <button key={person.id} className={person.id === selectedAgentId ? 'selected' : ''} onClick={() => { onSelectAgent(person.id); setOpenLocationId('') }}><span>{residentName(person.name)}</span><small>{activityName(person.activity)}</small></button>)}
-              {locationPeople.length === 0 && <span className="location-empty">此刻无人停留</span>}
-            </div>}
+            {locationBusinesses.length > 0 && <span className="shop-mark" title={`${locationBusinesses.map((shop) => shop.name).join('、')} · 共 ${locationBusinesses.length} 家`}><Icon name="store" size={12} /><span>{locationBusinesses.length > 1 ? locationBusinesses.length : ''}</span></span>}
           </div>
         })}
-        <div className="map-caption">居民位置来自当前模拟快照 · 点选居民查看档案</div>
+        <div className="map-caption">地点人数来自所选快照 · 点选地点查看</div>
       </div>
     }
+    {selectedLocation && createPortal(<div className="location-people" id="location-people" ref={locationDetails} style={{ left: locationPanelPosition?.left ?? 12, top: locationPanelPosition?.top ?? 12, visibility: locationPanelPosition ? 'visible' : 'hidden' }} tabIndex={-1} role="group" aria-labelledby="location-people-heading" onKeyDown={(event) => { if (event.key === 'Escape') closeLocation() }}>
+      <div className="location-people-heading"><strong id="location-people-heading">{placeName(selectedLocation.id)} · {selectedLocationPeople.length} 位居民 · {selectedLocationBusinesses.length} 家商店</strong><button className="icon-button" onClick={closeLocation} aria-label="关闭地点居民列表"><Icon name="close" size={15} /></button></div>
+      {selectedLocationPeople.map((person) => <button key={person.id} data-resident={person.id} className={person.id === selectedAgentId ? 'selected' : ''} onClick={() => { onSelectAgent(person.id); closeLocation() }}><span>{residentName(person.name)}</span><small>{activityName(person.activity)}</small></button>)}
+      {selectedLocationPeople.length === 0 && <span className="location-empty">此刻无人停留</span>}
+      {selectedLocationBusinesses.map((business) => <span className="location-business" key={business.id}><Icon name="store" size={13} />{business.name} · 库存 {business.stock} 件</span>)}
+    </div>, document.body)}
     {world && <div className="scene-story"><div className="story-activity"><strong>镇上此刻</strong><span>{activeWork} 位居民在工作</span><i /><span>{activeTravel} 位居民在出行</span><i /><span>{activeMeals} 位居民在用餐</span></div><div className="district-summary">{(world.districts ?? []).map((district) => <span key={district.id}><b>{districtName[district.id] ?? district.name}</b> {districtCounts[district.id] ?? 0} 位</span>)}<span><b>通行道路</b> {openRoads}/{world.roads?.length ?? 0}</span><span><b>营业商店</b> {world.businesses?.length ?? 0} 家</span></div></div>}
     {selectedAgent && <div className="scene-selection"><span>正在追踪</span><strong>{residentName(selectedAgent.name)}</strong><span>{activityName(selectedAgent.activity)} · {placeName(selectedAgent.location)}</span></div>}
   </section>
 }
 
-function Timeline({ runId, reviewTick, agents, onReview }: { runId: string; reviewTick: number; agents: Agent[]; onReview: (tick: number) => void }) {
+function Timeline({ runId, reviewTick, agents, businesses, onReview }: { runId: string; reviewTick: number; agents: Agent[]; businesses: Business[]; onReview: (tick: number) => void }) {
   const [pages, setPages] = useState<number[]>([])
   const [events, setEvents] = useState<EventRecord[]>([])
   const [pending, setPending] = useState(true)
@@ -229,28 +300,33 @@ function Timeline({ runId, reviewTick, agents, onReview }: { runId: string; revi
   }, [runId, reviewTick, pages])
   const oldest = events.at(-1)?.cursor ?? 0
   const peopleById = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents])
+  const businessesById = useMemo(() => new Map(businesses.map((business) => [business.id, business])), [businesses])
+  const eventActor = (event: EventRecord) => event.actor
+    ? residentName(peopleById.get(event.actor)?.name ?? businessesById.get(event.actor)?.name ?? event.actor)
+    : '系统'
   return <section className="panel timeline-panel">
     <div className="panel-head"><div><span className="eyebrow">镇上纪事</span><h3>此刻发生的事</h3></div><span className="mono muted" aria-live="polite">{pending ? '读取中…' : `第 ${pages.length + 1} 页 · ${events.length} 条`}</span></div>
     <p className="timeline-provenance">模型事件日志 · 点击故事回到发生的时刻</p>
     {error && <p role="alert">{error}</p>}
-    {!pending && !events.length ? <EmptyState title="此时段没有事件" body="前进一个小时，或把时间轴拖到有记录的时刻。" /> : <div className="timeline" key={pages.length}>{events.map(event => <div className="timeline-entry" key={event.id}><button className="timeline-item" data-cursor={event.cursor} onClick={() => onReview(event.tick)} title={`回看 T${event.tick}`}><span className="timeline-time">{String(event.tick % 24).padStart(2, '0')}:00</span><span className="timeline-line" /><span className="timeline-copy"><strong>{eventDescription(event, peopleById)}</strong><small>{placeName(event.location) || '小镇记录'} · 第 {Math.floor(event.tick / 24) + 1} 天</small></span></button><details className="timeline-source"><summary>模型记录</summary><p><code>{event.kind}</code> · {event.actor ? residentName(peopleById.get(event.actor)?.name ?? event.actor) : '系统'} · {placeName(event.location) || '位置未记录'}</p><p>{event.summary}</p></details></div>)}</div>}
+    {!pending && !events.length ? <EmptyState title="此时段没有事件" body="前进一个小时，或把时间轴拖到有记录的时刻。" /> : <div className="timeline" key={pages.length}>{events.map(event => <div className="timeline-entry" key={event.id}><button className="timeline-item" data-cursor={event.cursor} onClick={() => onReview(event.tick)} title={`回看 T${event.tick}`}><span className="timeline-time">{String(event.tick % 24).padStart(2, '0')}:00</span><span className="timeline-line" /><span className="timeline-copy"><strong>{eventDescription(event, peopleById, businessesById)}</strong><small>{placeName(event.location) || '小镇记录'} · 第 {Math.floor(event.tick / 24) + 1} 天</small></span></button><details className="timeline-source"><summary>模型记录</summary><p><code>{event.kind}</code> · {eventActor(event)} · {placeName(event.location) || '位置未记录'}</p><p>{event.summary}</p></details></div>)}</div>}
     <nav className="event-pages" aria-label="事件分页"><button className="button button-quiet" disabled={!pages.length || pending} onClick={() => setPages(pages.slice(0, -1))}>较新事件</button><button className="button button-quiet" disabled={oldest <= 1 || pending} onClick={() => setPages([...pages, oldest])}>更早事件</button></nav>
   </section>
 }
 
-function ResidentPanel({ agent, onClose }: { agent?: Agent; onClose: () => void }) {
-  if (!agent) return <section className="panel resident-panel resident-empty"><div className="panel-head"><div><span className="eyebrow">观察对象</span><h3>居民档案</h3></div></div><EmptyState title="选择一位居民" body="在地图上点击居民，查看他的记忆、关系和当前活动。" /></section>
-  return <section className="panel resident-panel">
-    <div className="panel-head"><div><span className="eyebrow">合成居民 · {agent.id.slice(0, 6)}</span><h3>{residentName(agent.name)}</h3></div><button className="icon-button" onClick={onClose} aria-label="关闭居民档案"><Icon name="close" /></button></div>
-    <div className="resident-role"><span className="avatar">{residentName(agent.name).slice(-1)}</span><div><strong>{activityName(agent.activity)}</strong><p>{displayJob(agent.job)} · {placeName(agent.location)}</p></div></div>
+function ResidentPanel({ agent, snapshotTick, onClose }: { agent?: Agent; snapshotTick: number; onClose: () => void }) {
+  const panel = <section className={`panel resident-panel ${agent ? '' : 'resident-empty'}`}>
+    <div className="panel-head"><div><span className="eyebrow">{agent ? `合成居民 · ${agent.id.slice(0, 6)}` : '观察对象'}</span><h3>{agent ? residentName(agent.name) : '居民档案'}</h3></div>{agent && <button className="icon-button" onClick={onClose} aria-label="关闭居民档案"><Icon name="close" /></button>}</div>
+    {agent ? <><div className="resident-role"><span className="avatar">{residentName(agent.name).slice(-1)}</span><div><strong>{activityName(agent.activity)}</strong><p>{displayJob(agent.job)} · {placeName(agent.location)}</p></div></div>
     <div className="agent-metrics"><div><span>饥饿</span><b>{Math.round(num(agent.hunger))}</b></div><div><span>疲劳</span><b>{Math.round(num(agent.fatigue))}</b></div><div><span>社交</span><b>{Math.round(num(agent.social))}</b></div><div><span>经济</span><b>{Math.round(num(agent.economic))}</b></div></div>
     <div className="subsection"><div className="subsection-title">记忆 <span>{agent.memories?.length ?? 0}</span></div>{agent.memories?.length ? <div className="memory-list">{agent.memories.slice(-4).reverse().map((memory) => <div className="memory" key={`${memory.event_id}-${memory.tick}`}><span className="memory-tick">T{memory.tick}</span><span>{memoryDescription(memory.summary)}</span></div>)}</div> : <p className="muted small-copy">此时还没有可见记忆。</p>}</div>
-    <div className="subsection"><div className="subsection-title">关系 <span>{agent.relationships?.length ?? 0}</span></div>{agent.relationships?.length ? <div className="relationship-list">{agent.relationships.slice(0, 5).map((relationship) => <div className="relationship" key={relationship.target}><span>{residentName(relationship.target)}</span><div className="trust-bar"><i style={{ width: `${Math.max(0, Math.min(100, relationship.trust * 100))}%` }} /></div><small>{relationship.trust.toFixed(2)}</small></div>)}</div> : <p className="muted small-copy">此时还没有关系记录。</p>}</div>
+    <div className="subsection"><div className="subsection-title">关系 <span>{agent.relationships?.length ?? 0}</span></div>{agent.relationships?.length ? <div className="relationship-list">{agent.relationships.slice(0, 5).map((relationship) => <div className="relationship" key={relationship.target}><span>{residentName(relationship.target)}</span><div className="trust-bar"><i style={{ width: `${Math.max(0, Math.min(100, relationship.trust * 100))}%` }} /></div><small>{relationship.trust.toFixed(2)}</small></div>)}</div> : <p className="muted small-copy">此时还没有关系记录。</p>}</div></> : <EmptyState title="选择一位居民" body="在地图上点击居民，查看他的记忆、关系和当前活动。" />}
   </section>
+  if (agent) return <div key={`${agent.id}:${snapshotTick}`} className="resident-history" data-tick={snapshotTick}>{panel}<span className="resident-history-note">居民档案 · 模拟 T{snapshotTick} 快照</span></div>
+  return panel
 }
 
 function FieldView({ world, agents, runId, reviewTick, selectedAgent, selectedAgentId, mapView, onMapViewChange, onSelectAgent, onCloseAgent, onReview }: { world: WorldState | null; agents: Agent[]; runId: string; reviewTick: number; selectedAgent?: Agent; selectedAgentId?: string; mapView: MapView; onMapViewChange: (view: MapView) => void; onSelectAgent: (id: string) => void; onCloseAgent: () => void; onReview: (tick: number) => void }) {
-  return <div className="field-grid"><div className="field-main"><MapPanel world={world} agents={agents} selectedAgent={selectedAgent} selectedAgentId={selectedAgentId} mapView={mapView} onMapViewChange={onMapViewChange} onSelectAgent={onSelectAgent} />{runId && <Timeline key={`${runId}:${reviewTick}`} runId={runId} reviewTick={reviewTick} agents={agents} onReview={onReview} />}</div><ResidentPanel agent={selectedAgent} onClose={onCloseAgent} /></div>
+  return <div className="field-grid"><div className="field-main"><MapPanel world={world} agents={agents} selectedAgent={selectedAgent} selectedAgentId={selectedAgentId} mapView={mapView} onMapViewChange={onMapViewChange} onSelectAgent={onSelectAgent} />{runId && <Timeline key={`${runId}:${reviewTick}`} runId={runId} reviewTick={reviewTick} agents={agents} businesses={world?.businesses ?? []} onReview={onReview} />}</div><ResidentPanel agent={selectedAgent} snapshotTick={reviewTick} onClose={onCloseAgent} /></div>
 }
 
 function ResearchView({ metrics, experiments, onCreateExperiment, selectedExperiment, onSelectExperiment, onRefreshExperiment }: { metrics: Metric[]; experiments: Experiment[]; onCreateExperiment: () => void; selectedExperiment?: Experiment; onSelectExperiment: (id: string) => void; onRefreshExperiment: (id: string) => void }) {
@@ -392,7 +468,7 @@ export function App() {
       setAgents(residentData.items)
       setMetrics(metricData.items)
       setReviewTick(targetTick)
-      setSelectedAgentId((existing) => residentData.items.some((agent) => agent.id === existing) ? existing : '')
+      setSelectedAgentId((existing) => tick === undefined && !pinnedTick.current || residentData.items.some((agent) => agent.id === existing) ? existing : '')
     } catch (caught) {
       if (version === requestVersion.current) setError(caught instanceof Error ? caught.message : '读取运行数据失败')
     } finally {
@@ -434,7 +510,6 @@ export function App() {
   const reviewAt = async (tick: number) => {
     if (!selectedRunId || tick === reviewTick) return
     pinnedTick.current = tick < runTickRef.current ? tick : undefined
-    setReviewTick(tick)
     await loadRunData(selectedRunId, tick)
   }
 
