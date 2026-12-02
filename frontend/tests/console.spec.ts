@@ -214,31 +214,59 @@ test.describe('Harbor Town console', () => {
     const residentHistory = page.locator('.resident-history')
     await expect(residentHistory).toHaveAttribute('data-tick', '169')
     let releaseDelayedSnapshot!: () => void
+    let releaseDelayedMetrics!: () => void
     let markDelayedRequestStarted!: () => void
+    let markDelayedMetricsStarted!: () => void
     const delayedSnapshot = new Promise<void>((resolve) => { releaseDelayedSnapshot = resolve })
+    const delayedMetrics = new Promise<void>((resolve) => { releaseDelayedMetrics = resolve })
     const delayedRequestStarted = new Promise<void>((resolve) => { markDelayedRequestStarted = resolve })
+    const delayedMetricsStarted = new Promise<void>((resolve) => { markDelayedMetricsStarted = resolve })
     await page.route(`**/api/v1/runs/${interventionRun.id}/state?tick=168`, async (route) => {
       markDelayedRequestStarted()
       await delayedSnapshot
       await route.continue()
     })
+    await page.route(`**/api/v1/runs/${interventionRun.id}/metrics?*`, async (route) => {
+      if (new URL(route.request().url()).searchParams.get('after') !== '132') return route.continue()
+      markDelayedMetricsStarted()
+      await delayedMetrics
+      await route.continue()
+    })
+    const delayedStateResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname === `/api/v1/runs/${interventionRun.id}/state` && url.searchParams.get('tick') === '168'
+    })
+    const delayedAgentsResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname === `/api/v1/runs/${interventionRun.id}/agents` && url.searchParams.get('tick') === '168'
+    })
+    const delayedMetricsResponse = page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname === `/api/v1/runs/${interventionRun.id}/metrics` && url.searchParams.get('after') === '132'
+    })
     await control.fill('168')
     await expect(control).toHaveValue('168')
     await delayedRequestStarted
+    await delayedMetricsStarted
     await control.fill('169')
     await expect(control).toHaveValue('169')
     await expect(page.locator('.scene-panel-head')).toContainText('T169')
     expect(await page.locator('.district-summary').textContent()).toContain(`${afterShopWorld.businesses.length} 家`)
-    const delayedResponse = page.waitForResponse((response) => {
-      const url = new URL(response.url())
-      return url.pathname === `/api/v1/runs/${interventionRun.id}/state` && url.searchParams.get('tick') === '168'
-    })
+    await expect(page.locator('.run-controls .history-tag')).toHaveCount(0)
     releaseDelayedSnapshot()
-    const staleSnapshotResponse = await delayedResponse
+    const staleSnapshotResponse = await delayedStateResponse
     await staleSnapshotResponse.finished()
     expect(await staleSnapshotResponse.json()).toMatchObject({ tick: 168 })
+    const staleAgentsResponse = await delayedAgentsResponse
+    await staleAgentsResponse.finished()
+    expect((await staleAgentsResponse.json()).items).toHaveLength(50)
+    releaseDelayedMetrics()
+    const staleMetricsResponse = await delayedMetricsResponse
+    await staleMetricsResponse.finished()
+    expect((await staleMetricsResponse.json()).items.at(-1)).toMatchObject({ tick: 168 })
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
     await page.unroute(`**/api/v1/runs/${interventionRun.id}/state?tick=168`)
+    await page.unroute(`**/api/v1/runs/${interventionRun.id}/metrics?*`)
     await expect(control).toHaveValue('169')
     await expect(page.locator('.scene-panel-head')).toContainText('T169')
     await expect(residentHistory).toHaveAttribute('data-tick', '169')
